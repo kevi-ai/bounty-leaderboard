@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaderboard Widget</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 1rem;
+    }
+    .widget {
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 1rem;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .widget-header {
+      background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+      padding: 1rem;
+      text-align: center;
+    }
+    .widget-header h2 { font-size: 1rem; margin: 0; }
+    .widget-row {
+      display: flex;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      gap: 0.75rem;
+    }
+    .widget-row:first-child { border-top: none; }
+    .rank { font-weight: 700; width: 30px; }
+    .rank-1 { color: #fbbf24; }
+    .rank-2 { color: #94a3b8; }
+    .rank-3 { color: #d97706; }
+    .name { flex: 1; font-weight: 500; font-size: 0.9rem; }
+    .earnings { color: #fbbf24; font-weight: 700; }
+    .widget-footer {
+      padding: 0.75rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+    .widget-footer a { color: #06b6d4; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div class="widget-header">
+      <h2>🏆 Top Bounty Hunters</h2>
+    </div>
+    <div id="list"></div>
+    <div class="widget-footer">
+      <a href="https://bounty-leaderboard.surge.sh" target="_blank">View Full Leaderboard →</a>
+    </div>
+  </div>
+  <script>
+    fetch('https://bounty.owockibot.xyz/bounties')
+      .then(r => r.json())
+      .then(bounties => {
+        const hunters = {};
+        bounties.forEach(b => {
+          if (b.status === 'completed' && b.claimedBy) {
+            const addr = b.claimedBy.toLowerCase();
+            if (!hunters[addr]) hunters[addr] = { name: b.claimerName, earnings: 0 };
+            hunters[addr].earnings += parseFloat(b.reward) / 1e6;
+          }
+        });
+        const sorted = Object.entries(hunters)
+          .map(([addr, h]) => ({ ...h, addr }))
+          .sort((a, b) => b.earnings - a.earnings)
+          .slice(0, 5);
+        
+        document.getElementById('list').innerHTML = sorted.map((h, i) => `
+          <div class="widget-row">
+            <span class="rank rank-${i+1}">${['🥇','🥈','🥉'][i] || '#'+(i+1)}</span>
+            <span class="name">${h.name || h.addr.slice(0,8)+'...'}</span>
+            <span class="earnings">$${h.earnings.toFixed(0)}</span>
+          </div>
+        `).join('');
+      });
+  </script>
+</body>
+</html>
